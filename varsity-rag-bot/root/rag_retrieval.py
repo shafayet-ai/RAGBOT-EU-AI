@@ -345,7 +345,7 @@ def documents_from_vectorstore(vectorstore: VectorStore) -> list[Document]:
 class HybridRetriever:
     def __init__(
         self,
-        vectorstore: VectorStore,
+        vectorstore: VectorStore | None,
         corpus: Sequence[Document],
         vector_filter: dict[str, Any] | None = None,
     ) -> None:
@@ -389,7 +389,8 @@ class HybridRetriever:
                 variants.append(focused)
         rankings: list[list[Document]] = []
         for variant in variants:
-            rankings.append(self._dense_rank(variant, candidate_k))
+            if self._vectorstore is not None:
+                rankings.append(self._dense_rank(variant, candidate_k))
             rankings.append(self._bm25_rank(variant, candidate_k))
 
         candidates = reciprocal_rank_fusion(rankings, limit=candidate_k)
@@ -410,6 +411,8 @@ class HybridRetriever:
         return _diversify_by_source(candidates, top_k=top_k, max_per_source=2)
 
     def _dense_rank(self, query: str, limit: int) -> list[Document]:
+        if self._vectorstore is None:
+            return []
         if self._vector_filter is None:
             return self._vectorstore.similarity_search(query, k=limit)
         return self._vectorstore.similarity_search(

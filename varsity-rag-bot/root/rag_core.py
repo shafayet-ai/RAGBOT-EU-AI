@@ -101,10 +101,38 @@ def load_vectorstore() -> VectorStore:
     )
 
 
+def _load_corpus_without_embeddings(active_sources: set[str]) -> list[Document]:
+    """Read stored chunks directly from ChromaDB without loading PyTorch/embeddings."""
+    import chromadb
+
+    client = chromadb.PersistentClient(path=str(VECTORSTORE_DIRECTORY))
+    collection = client.get_or_create_collection("university_docs")
+    raw = collection.get(include=["documents", "metadatas"])
+    documents: list[Document] = []
+    for doc_id, content, metadata in zip(
+        raw["ids"], raw["documents"], raw["metadatas"], strict=True
+    ):
+        if content is None:
+            continue
+        meta = dict(metadata or {})
+        meta.setdefault("chunk_id", doc_id)
+        source = str(meta.get("source") or "")
+        # Match by full resolved path OR basename so Linux containers match Windows-indexed paths
+        if source in active_sources or Path(source.replace("\\", "/")).name in {
+            Path(p).name for p in active_sources
+        }:
+            documents.append(Document(page_content=content, metadata=meta))
+    return documents
+
+
 @lru_cache(maxsize=1)
 def load_retriever() -> HybridRetriever:
-    vectorstore = load_vectorstore()
     active_sources = _active_source_paths()
+    if os.getenv("RAG_LOW_MEMORY", "0") == "1":
+        corpus = _load_corpus_without_embeddings(active_sources)
+        return HybridRetriever(None, corpus, vector_filter=None)
+
+    vectorstore = load_vectorstore()
     corpus = [
         document
         for document in documents_from_vectorstore(vectorstore)
