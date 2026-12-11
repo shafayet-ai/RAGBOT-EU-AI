@@ -2,6 +2,9 @@
 const nextConfig = {
   poweredByHeader: false,
   agentRules: false,
+  experimental: {
+    proxyTimeout: 180_000,
+  },
   async rewrites() {
     const backendUrl =
       process.env.BACKEND_URL?.replace(/\/+$/, "") ??

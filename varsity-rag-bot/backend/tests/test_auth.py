@@ -4,12 +4,13 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from uuid import UUID
 
 from httpx import Request, Response
 from fastapi.testclient import TestClient
-from groq import APIStatusError
+from groq import APIStatusError, RateLimitError
+from langchain_core.documents import Document
 from jose import jwt
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
@@ -302,6 +303,236 @@ class AuthenticationApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 401, response.text)
         self.assertIn("Groq rejected the request", response.json()["detail"])
         self.assertIn("GROQ_API_KEY", response.json()["detail"])
+
+    def test_chat_returns_professional_message_when_groq_is_rate_limited(
+        self,
+    ) -> None:
+        self.register_student()
+        token = self.login("2026-0001", "strong-student-pass-123")
+        request = Request("POST", "https://api.groq.com")
+        error_response = Response(429, request=request)
+        with patch(
+            "backend.app.main._run_rag",
+            side_effect=RateLimitError(
+                "Rate limit reached", response=error_response, body=None
+            ),
+        ), patch(
+            "backend.app.main.load_retriever",
+            return_value=Mock(retrieve=Mock(return_value=[])),
+        ):
+            response = self.client.post(
+                "/api/v1/chat",
+                headers={"Authorization": f"Bearer {token}"},
+                json={"message": "Admission requirements?", "language": "en"},
+            )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertIn("usage limit", response.json()["answer"])
+        self.assertNotIn("api key", response.json()["answer"].lower())
+        self.assertNotIn("token", response.json()["answer"].lower())
+        self.assertEqual(response.json()["sources"], [])
+        self.assertFalse(response.json()["grounded"])
+        self.assertTrue(response.json()["abstained"])
+
+    def test_chat_answers_greeting_without_calling_groq(self) -> None:
+        self.register_student()
+        token = self.login("2026-0001", "strong-student-pass-123")
+        with patch("backend.app.main._run_rag") as run_rag:
+            response = self.client.post(
+                "/api/v1/chat",
+                headers={"Authorization": f"Bearer {token}"},
+                json={"message": "Hi!", "language": "en"},
+            )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertIn("How can I help", response.json()["answer"])
+        self.assertEqual(response.json()["sources"], [])
+        run_rag.assert_not_called()
+
+    def test_chat_identifies_assistant_without_calling_groq(self) -> None:
+        self.register_student()
+        token = self.login("2026-0001", "strong-student-pass-123")
+        with patch("backend.app.main._run_rag") as run_rag:
+            response = self.client.post(
+                "/api/v1/chat",
+                headers={"Authorization": f"Bearer {token}"},
+                json={"message": "Who are you?", "language": "en"},
+            )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertIn("EU-AI", response.json()["answer"])
+        self.assertIn("Eastern University", response.json()["answer"])
+        self.assertEqual(response.json()["sources"], [])
+        run_rag.assert_not_called()
+
+    def test_chat_does_not_return_unrelated_excerpts_when_rate_limited(self) -> None:
+        self.register_student()
+        token = self.login("2026-0001", "strong-student-pass-123")
+        request = Request("POST", "https://api.groq.com")
+        error_response = Response(429, request=request)
+        retriever = Mock()
+        retriever.retrieve.return_value = [
+            Document(
+                page_content=(
+                    "Executive 09602666651, 09602666652. "
+                    "sherin@easternuni.edu.bd"
+                ),
+                metadata={"chunk_id": "unrelated-contact-list"},
+            )
+        ]
+        with (
+            patch(
+                "backend.app.main._run_rag",
+                side_effect=RateLimitError(
+                    "Rate limit reached", response=error_response, body=None
+                ),
+            ),
+            patch("backend.app.main.load_retriever", return_value=retriever),
+        ):
+            response = self.client.post(
+                "/api/v1/chat",
+                headers={"Authorization": f"Bearer {token}"},
+                json={"message": "CSE curriculum credit requirements?", "language": "en"},
+            )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertIn("usage limit", response.json()["answer"])
+        self.assertNotIn("sherin@easternuni.edu.bd", response.json()["answer"])
+        self.assertEqual(response.json()["sources"], [])
+        self.assertFalse(response.json()["grounded"])
+        self.assertTrue(response.json()["abstained"])
+
+    def test_chat_returns_location_excerpt_when_groq_is_rate_limited(self) -> None:
+        self.register_student()
+        token = self.login("2026-0001", "strong-student-pass-123")
+        request = Request("POST", "https://api.groq.com")
+        error_response = Response(429, request=request)
+        retriever = Mock()
+        retriever.retrieve.return_value = [
+            Document(
+                page_content=(
+                    "There are three semesters at Eastern University."
+                ),
+                metadata={"chunk_id": "university-semesters"},
+            ),
+            Document(
+                page_content=(
+                    "## Contact Admission Office\n"
+                    "* **Location:** Road 6, Block B, Ashulia Model Town, "
+                    "Dhaka – 1345"
+                ),
+                metadata={
+                    "chunk_id": "university-address",
+                    "document_title": "Eastern University contact",
+                },
+            ),
+        ]
+        with (
+            patch(
+                "backend.app.main._run_rag",
+                side_effect=RateLimitError(
+                    "Rate limit reached", response=error_response, body=None
+                ),
+            ),
+            patch("backend.app.main.load_retriever", return_value=retriever),
+        ):
+            response = self.client.post(
+                "/api/v1/chat",
+                headers={"Authorization": f"Bearer {token}"},
+                json={"message": "Where is Eastern University?", "language": "en"},
+            )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertIn("Ashulia Model Town", response.json()["answer"])
+        self.assertNotIn("three semesters", response.json()["answer"])
+        retriever.retrieve.assert_called_once()
+        self.assertIn("Ashulia", retriever.retrieve.call_args.args[0])
+
+    def test_chat_returns_retrieved_excerpts_when_groq_is_rate_limited(self) -> None:
+        self.register_student()
+        token = self.login("2026-0001", "strong-student-pass-123")
+        request = Request("POST", "https://api.groq.com")
+        error_response = Response(429, request=request)
+        retriever = Mock()
+        retriever.retrieve.return_value = [
+            Document(
+                page_content=(
+                    "Executive 09602666651, 09602666652.\n"
+                    "The CSE program requires 155 credits.\n"
+                    "sherin@easternuni.edu.bd"
+                ),
+                metadata={
+                    "chunk_id": "cse-curriculum",
+                    "document_title": "CSE Curriculum",
+                    "source_url": "https://example.edu/cse-curriculum",
+                },
+            )
+        ]
+        with (
+            patch(
+                "backend.app.main._run_rag",
+                side_effect=RateLimitError(
+                    "Rate limit reached", response=error_response, body=None
+                ),
+            ),
+            patch("backend.app.main.load_retriever", return_value=retriever),
+        ):
+            response = self.client.post(
+                "/api/v1/chat",
+                headers={"Authorization": f"Bearer {token}"},
+                json={"message": "CSE credit requirement?", "language": "en"},
+            )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertIn("couldn't generate an answer", response.json()["answer"])
+        self.assertIn("155 credits", response.json()["answer"])
+        self.assertNotIn("09602666651", response.json()["answer"])
+        self.assertFalse(response.json()["grounded"])
+        self.assertEqual(
+            response.json()["sources"][0]["url"],
+            "https://example.edu/cse-curriculum",
+        )
+
+    def test_chat_returns_ordered_evidence_citations(self) -> None:
+        self.register_student()
+        token = self.login("2026-0001", "strong-student-pass-123")
+        from langchain_core.documents import Document
+
+        document = Document(
+            page_content="CSE applicants must have Physics and Mathematics.",
+            metadata={
+                "chunk_id": "cse-requirement",
+                "document_title": "Admission Guide",
+                "source": "admission.md",
+                "source_url": "https://example.edu/admission",
+                "section": "Admission Eligibility",
+                "page": 0,
+            },
+        )
+        with patch(
+            "backend.app.main._run_rag",
+            return_value={
+                "answer": "CSE applicants need Physics and Mathematics. [1]",
+                "context": [document],
+                "citation_order": ["cse-requirement"],
+                "abstained": False,
+                "input_language": "en",
+            },
+        ):
+            response = self.client.post(
+                "/api/v1/chat",
+                headers={"Authorization": f"Bearer {token}"},
+                json={"message": "What subjects does CSE require?", "language": "en"},
+            )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        self.assertTrue(body["grounded"])
+        self.assertFalse(body["abstained"])
+        self.assertEqual(body["sources"][0]["evidence_id"], "cse-requirement")
+        self.assertEqual(body["sources"][0]["citation_number"], 1)
+        self.assertEqual(body["sources"][0]["page"], 1)
+        self.assertEqual(body["sources"][0]["section"], "Admission Eligibility")
 
     def test_admin_overview_upload_list_and_delete_documents(self) -> None:
         asyncio.run(self._add_admin())

@@ -1,3 +1,29 @@
-from .domain import Base, ChatLog, User, UserRole
+from .domain import (
+    Base,
+    ChatLog,
+    DocumentMetadata,
+    EvalRun,
+    FeedbackReviewTask,
+    StudentProfile,
+    SupportTicket,
+    TimetableEntry,
+    UniversityNotice,
+    User,
+    UserDocument,
+    UserRole,
+)
 
-__all__ = ["Base", "ChatLog", "User", "UserRole"]
+__all__ = [
+    "Base",
+    "ChatLog",
+    "DocumentMetadata",
+    "EvalRun",
+    "FeedbackReviewTask",
+    "StudentProfile",
+    "SupportTicket",
+    "TimetableEntry",
+    "UniversityNotice",
+    "User",
+    "UserDocument",
+    "UserRole",
+]

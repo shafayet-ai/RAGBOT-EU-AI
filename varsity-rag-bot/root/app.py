@@ -6,6 +6,7 @@ from dotenv import load_dotenv  # pyright: ignore[reportMissingImports]
 from groq import APIConnectionError, APIStatusError, RateLimitError
 
 from rag_core import load_rag_chain
+from rag_retrieval import evidence_id
 
 PROJECT_DIR = Path(__file__).resolve().parent
 load_dotenv(PROJECT_DIR / ".env")
@@ -235,13 +236,32 @@ if user_input:
                 st.error(text["api_failure"])
             else:
                 answer = response["answer"]
-                sources = sorted(
-                    {
-                        Path(document.metadata["source"]).name
-                        for document in response.get("context", [])
-                        if document.metadata.get("source")
-                    }
-                )
+                documents = response.get("context", [])
+                documents_by_id = {
+                    evidence_id(document): document for document in documents
+                }
+                citation_order = response.get("citation_order", [])
+                sources = []
+                for number, identifier in enumerate(citation_order, start=1):
+                    document = documents_by_id.get(identifier)
+                    if document is None:
+                        continue
+                    metadata = document.metadata
+                    source = str(
+                        metadata.get("document_title")
+                        or Path(
+                            str(metadata.get("source", "University document"))
+                        ).name
+                    )
+                    page = metadata.get("page")
+                    page_label = (
+                        f", p. {page + 1}" if isinstance(page, int) else ""
+                    )
+                    section = str(metadata.get("section") or "")
+                    section_label = f", {section}" if section else ""
+                    sources.append(
+                        f"[{number}] {source}{page_label}{section_label}"
+                    )
                 st.markdown(answer)
                 if sources:
                     with st.expander(text["sources"]):

@@ -1,6 +1,6 @@
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Form, HTTPException, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from ....core.database import get_db
+from ....core.rate_limit import auth_rate_limiter, client_key
 from ....core.security import (
     DUMMY_PASSWORD_HASH,
     create_access_token,
@@ -37,8 +38,10 @@ def _is_duplicate_account_field(exc: IntegrityError) -> bool:
 )
 async def register(
     request: RegisterRequest,
+    http_request: Request,
     session: Annotated[AsyncSession, Depends(get_db)],
 ) -> User:
+    auth_rate_limiter.check(client_key(http_request, "register"))
     user = User(
         student_id=request.student_id,
         email=request.email,
@@ -64,9 +67,11 @@ async def register(
 @router.post("/login", response_model=TokenResponse)
 async def login(
     credentials: Annotated[OAuth2PasswordRequestForm, Depends()],
+    http_request: Request,
     session: Annotated[AsyncSession, Depends(get_db)],
     login_type: Annotated[Literal["student", "admin"], Form()] = "student",
 ) -> TokenResponse:
+    auth_rate_limiter.check(client_key(http_request, "login"))
     identifier = credentials.username.strip()
     if login_type == "student":
         user = await session.scalar(

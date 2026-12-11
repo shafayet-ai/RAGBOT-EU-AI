@@ -60,7 +60,7 @@ class TokenResponse(BaseModel):
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     conversation_id: UUID | None = None
-    language: Literal["en", "bn"] = "en"
+    language: Literal["auto", "en", "bn"] = "en"
 
     @field_validator("message", mode="before")
     @classmethod
@@ -69,19 +69,81 @@ class ChatRequest(BaseModel):
 
 
 class Citation(BaseModel):
+    evidence_id: str = ""
+    citation_number: int = 0
     title: str
     url: str | None = None
     page: int | None = None
     section: str | None = None
+    published_at: str | None = None
+    status: str | None = None
     snippet: str
 
 
+class VerifiedClaimExplanation(BaseModel):
+    text: str
+    quote: str
+    citation_number: int
+
+
+class AnswerExplanation(BaseModel):
+    detected_language: str
+    query_intent: str
+    retrieval_mode: str
+    retrieved_chunks: int
+    cited_sources: int
+    draft_claims: int = 0
+    verified_claims_count: int = 0
+    verified_claims: list[VerifiedClaimExplanation] = Field(default_factory=list)
+    note: str
+
+
 class ChatResponse(BaseModel):
+    message_id: UUID | None = None
     answer: str
     sources: list[Citation]
     confidence: float | None = None
     grounded: bool
+    abstained: bool = False
     conversation_id: UUID
+    explanation: AnswerExplanation | None = None
+
+
+class ConversationSummary(BaseModel):
+    conversation_id: UUID
+    title: str
+    language: str
+    message_count: int
+    last_message_at: datetime
+
+
+class ConversationListResponse(BaseModel):
+    conversations: list[ConversationSummary]
+
+
+class ConversationMessage(BaseModel):
+    id: UUID
+    language: str
+    message: str
+    answer: str
+    sources: list[Citation] = Field(default_factory=list)
+    grounded: bool = False
+    feedback: Literal["up", "down"] | None = None
+    created_at: datetime
+
+
+class ConversationDetailResponse(BaseModel):
+    conversation_id: UUID
+    messages: list[ConversationMessage]
+
+
+class FeedbackRequest(BaseModel):
+    feedback: Literal["up", "down"] | None
+
+
+class FeedbackResponse(BaseModel):
+    id: UUID
+    feedback: Literal["up", "down"] | None
 
 
 class AdminUsersResponse(BaseModel):
@@ -103,6 +165,29 @@ class AdminOverview(BaseModel):
     chat_count: int
     source_document_count: int
     indexed_chunk_count: int
+    helpful_feedback_count: int = 0
+    unhelpful_feedback_count: int = 0
+
+
+class AdminChatLogItem(BaseModel):
+    id: UUID
+    conversation_id: UUID
+    user_email: str
+    user_full_name: str
+    student_id: str | None = None
+    language: str
+    message: str
+    answer: str
+    grounded: bool | None = None
+    feedback: Literal["up", "down"] | None = None
+    created_at: datetime
+
+
+class AdminChatLogsResponse(BaseModel):
+    logs: list[AdminChatLogItem]
+    total: int
+    helpful_count: int
+    unhelpful_count: int
 
 
 class AdminDocument(BaseModel):
@@ -110,6 +195,22 @@ class AdminDocument(BaseModel):
     size_bytes: int
     modified_at: datetime
     managed: bool
+    published_date: str | None = None
+    effective_date: str | None = None
+    expiration_date: str | None = None
+    version: str | None = None
+    status: Literal["current", "archived", "draft"] = "current"
+    notes: str | None = None
+
+
+class DocumentMetadataUpdate(BaseModel):
+    filename: str = Field(min_length=1, max_length=512)
+    published_date: str | None = Field(default=None, max_length=32)
+    effective_date: str | None = Field(default=None, max_length=32)
+    expiration_date: str | None = Field(default=None, max_length=32)
+    version: str | None = Field(default=None, max_length=64)
+    status: Literal["current", "archived", "draft"] = "current"
+    notes: str | None = Field(default=None, max_length=1000)
 
 
 class AdminDocumentsResponse(BaseModel):
@@ -118,6 +219,15 @@ class AdminDocumentsResponse(BaseModel):
 
 
 class ReindexResponse(BaseModel):
+    indexed_chunk_count: int
+    source_document_count: int
+    message: str
+
+
+class ScrapeResponse(BaseModel):
+    succeeded: int
+    skipped: int
+    failed: int
     indexed_chunk_count: int
     source_document_count: int
     message: str

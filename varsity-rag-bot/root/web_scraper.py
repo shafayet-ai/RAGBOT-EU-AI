@@ -32,8 +32,8 @@ logger = logging.getLogger("easternuni_scraper")
 
 class ScrapeTarget(BaseModel):
     url: HttpUrl
-    doc_type: Literal["admission", "curriculum", "faculty", "notice"]
-    department: Literal["General", "CSE"]
+    doc_type: str
+    department: str
     fallback_title: str
 
 
@@ -54,31 +54,90 @@ class ScrapeResult(BaseModel):
     detail: str | None = None
 
 
+def _target(path: str, doc_type: str, department: str = "General") -> ScrapeTarget:
+    normalized_path = path.strip("/")
+    url = f"https://www.easternuni.edu.bd/{normalized_path}"
+    fallback_title = (
+        normalized_path.rsplit("/", 1)[-1].replace("-", " ").title()
+        if normalized_path
+        else "Eastern University"
+    )
+    return ScrapeTarget(
+        url=url,
+        doc_type=doc_type,
+        department=department,
+        fallback_title=fallback_title,
+    )
+
+
 TARGETS = [
-    ScrapeTarget(
-        url="https://www.easternuni.edu.bd/admission",
-        doc_type="admission",
-        department="General",
-        fallback_title="Admission",
-    ),
-    ScrapeTarget(
-        url="https://www.easternuni.edu.bd/department-of-cse/bsc-in-cse/curriculum",
-        doc_type="curriculum",
-        department="CSE",
-        fallback_title="BSc in CSE",
-    ),
-    ScrapeTarget(
-        url="https://www.easternuni.edu.bd/department-of-cse/officials",
-        doc_type="faculty",
-        department="CSE",
-        fallback_title="CSE Faculty and Officials",
-    ),
-    ScrapeTarget(
-        url="https://www.easternuni.edu.bd/department-of-cse/notices",
-        doc_type="notice",
-        department="CSE",
-        fallback_title="CSE Notices",
-    ),
+    _target(path, doc_type, department)
+    for path, doc_type, department in (
+        ("", "general", "General"),
+        ("about", "general", "General"),
+        ("contact-us", "contact", "General"),
+        ("about/offices", "contact", "General"),
+        ("about/deans-and-heads", "contact", "General"),
+        ("admission", "admission", "General"),
+        ("admission/admission-eligibility", "admission", "General"),
+        ("admission/admission-process-for-native-students", "admission", "General"),
+        ("admission/admission-required-documents", "admission", "General"),
+        ("admission/faq", "admission", "General"),
+        ("admission/how-to-apply", "admission", "General"),
+        ("admission/payment-procedure", "tuition", "General"),
+        ("admission/credit-transfer-facilities", "academic", "General"),
+        ("admission/scholarship", "scholarship", "General"),
+        ("admission/tuition-fees", "tuition", "General"),
+        ("admission/tuition-fees-for-international-students", "tuition", "General"),
+        ("admission/undergraduate-program", "program", "General"),
+        ("admission/graduate-program", "program", "General"),
+        ("admission/waivers", "scholarship", "General"),
+        ("admission/contact", "contact", "General"),
+        ("academic/academic-rules-and-procedures", "academic", "General"),
+        ("academic/academic-standing-of-a-student", "academic", "General"),
+        ("academic/rules-of-class-attendance", "academic", "General"),
+        ("academic/registration-procedures", "academic", "General"),
+        ("academic/online-payment-procedures", "tuition", "General"),
+        ("academic/tests-and-exams", "academic", "General"),
+        ("academic/faculty-members", "contact", "General"),
+        ("campus/hostels", "campus", "General"),
+        ("campus/transports", "campus", "General"),
+        ("campus/medical", "campus", "General"),
+        ("campus/student-affairs", "campus", "General"),
+        ("campus/clubs", "campus", "General"),
+        ("campus/international-office", "contact", "General"),
+        ("campus/career-services", "campus", "General"),
+        ("school-of-arts", "program", "English"),
+        ("school-of-business-administration", "program", "BBA"),
+        ("school-of-engineering-and-technology", "program", "Engineering"),
+        ("school-of-law", "program", "Law"),
+        ("school-of-life-science", "program", "Pharmacy"),
+        ("department-of-bba/bba", "program", "BBA"),
+        (
+            "department-of-bba/bba-in-islamic-finance-banking-and-insurance",
+            "program",
+            "BBA",
+        ),
+        ("department-of-bba/mba", "program", "BBA"),
+        ("department-of-bba/executive-mba", "program", "BBA"),
+        (
+            "department-of-bba/mba-in-islamic-finance-banking-and-insurance",
+            "program",
+            "BBA",
+        ),
+        ("department-of-cse/bsc-in-cse", "program", "CSE"),
+        ("department-of-cse/bsc-in-cse/curriculum", "curriculum", "CSE"),
+        ("department-of-cse/officials", "contact", "CSE"),
+        ("department-of-cse/notices", "notice", "CSE"),
+        ("department-of-civil/bsc-in-civil", "program", "Civil"),
+        ("department-of-eee/bsc-in-eee", "program", "EEE"),
+        ("department-of-english/ba-in-english", "program", "English"),
+        ("department-of-english/ma-in-ell", "program", "English"),
+        ("department-of-english/ma-in-elt", "program", "English"),
+        ("department-of-law/llb", "program", "Law"),
+        ("department-of-law/llm", "program", "Law"),
+        ("department-of-pharmacy/bachelor-of-pharmacy", "program", "Pharmacy"),
+    )
 ]
 
 CONTENT_SELECTORS = (
@@ -260,7 +319,8 @@ def scrape_target(session: requests.Session, target: ScrapeTarget) -> ScrapeResu
         title, content_html = clean_and_extract(page_html)
         markdown = html_to_markdown(content_html)
         markdown = html.unescape(markdown).strip()
-        if not markdown:
+        normalized_markdown = " ".join(markdown.split()).casefold()
+        if normalized_markdown in {"", "loading", "loading..."}:
             detail = "No page content was found; no file was written."
             logger.warning("Skipped %s: %s", url, detail)
             return ScrapeResult(url=url, status="Skipped", detail=detail)

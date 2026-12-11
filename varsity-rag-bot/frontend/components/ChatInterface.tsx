@@ -3,43 +3,69 @@
 import {
   ArrowDown,
   ArrowUp,
+  Bell,
   BookOpen,
+  BookOpenCheck,
+  Calculator,
+  CalendarClock,
   Check,
   ChevronDown,
   CircleHelp,
+  ClipboardCheck,
+  Copy,
+  FileSearch,
   FileText,
   Globe2,
   GraduationCap,
+  History,
   Languages,
   LoaderCircle,
   Menu,
-  MessageCircle,
   Moon,
   Plus,
   ShieldCheck,
   Sparkles,
   Sun,
+  ThumbsDown,
+  ThumbsUp,
+  Trash2,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api";
+import AcademicModal from "@/components/AcademicModal";
+import AdmissionModal from "@/components/AdmissionModal";
+import AskDocumentModal from "@/components/AskDocumentModal";
 import { useAuth } from "@/components/AuthProvider";
 import CitationDrawer from "@/components/CitationDrawer";
+import MarkdownAnswer from "@/components/MarkdownAnswer";
+import StudentHubModal, { type HubTab } from "@/components/StudentHubModal";
+import TuitionModal from "@/components/TuitionModal";
 import {
+  deleteConversation,
+  getConversation,
+  getConversations,
   getHealth,
   sendChat,
+  submitFeedback,
+  type AnswerExplanation,
   type Citation,
   type ChatRole,
+  type ConversationSummary,
+  type FeedbackValue,
   type Language,
 } from "@/lib/api";
 
 interface Message {
   id: string;
+  logId?: string | null;
   role: ChatRole;
   content: string;
   sources?: Citation[];
   grounded?: boolean;
+  feedback?: FeedbackValue;
+  explanation?: AnswerExplanation | null;
 }
 
 const COPY = {
@@ -88,6 +114,13 @@ const COPY = {
     footer: "EU-AI can make mistakes. Check official sources for important decisions.",
     menu: "Open navigation",
     closeMenu: "Close navigation",
+    recentChats: "Recent chats",
+    noRecentChats: "No saved conversations yet.",
+    deleteChat: "Delete conversation",
+    helpful: "Helpful",
+    notHelpful: "Not helpful",
+    copy: "Copy answer",
+    copied: "Copied",
   },
   bn: {
     brand: "ইস্টার্ন ইউনিভার্সিটি",
@@ -134,6 +167,13 @@ const COPY = {
     footer: "EU-AI ভুল করতে পারে। গুরুত্বপূর্ণ বিষয়ে অফিসিয়াল সূত্র যাচাই করুন।",
     menu: "নেভিগেশন খুলুন",
     closeMenu: "নেভিগেশন বন্ধ করুন",
+    recentChats: "সাম্প্রতিক কথোপকথন",
+    noRecentChats: "এখনও কোনো সংরক্ষিত কথোপকথন নেই।",
+    deleteChat: "কথোপকথন মুছুন",
+    helpful: "সহায়ক",
+    notHelpful: "সহায়ক নয়",
+    copy: "উত্তর কপি করুন",
+    copied: "কপি হয়েছে",
   },
 } satisfies Record<string, Record<string, string | string[]>>;
 
@@ -144,58 +184,104 @@ function makeConversationId(): string {
 export default function ChatInterface() {
   const router = useRouter();
   const { accessToken, user, clearSession } = useAuth();
-  const [language, setLanguage] = useState<Language>("en");
+  const [language, setLanguage] = useState<Language>("auto");
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [selectedCitation, setSelectedCitation] = useState<Citation | null>(null);
+  const [tuitionOpen, setTuitionOpen] = useState(false);
+  const [academicOpen, setAcademicOpen] = useState(false);
+  const [admissionOpen, setAdmissionOpen] = useState(false);
+  const [askDocOpen, setAskDocOpen] = useState(false);
+  const [hubOpen, setHubOpen] = useState(false);
+  const [hubTab, setHubTab] = useState<HubTab>("exam");
   const [conversationId, setConversationId] = useState(makeConversationId);
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [expandedExplainId, setExpandedExplainId] = useState<string | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [documentCount, setDocumentCount] = useState<number | null>(null);
   const [apiOnline, setApiOnline] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const t = COPY[language];
-  const exploreActions = [
+  const t = COPY[language === "bn" ? "bn" : "en"];
+  const exploreActions: {
+    Icon: typeof BookOpen;
+    label: string;
+    question?: string;
+    onClick?: () => void;
+  }[] = [
     {
-      Icon: BookOpen,
-      label: t.admission,
-      question:
-        language === "bn"
-          ? "ভর্তির যোগ্যতা, আবেদন প্রক্রিয়া এবং প্রয়োজনীয় কাগজপত্র কী কী?"
-          : "What are the admission requirements, application process, and required documents?",
+      Icon: ClipboardCheck,
+      label: language === "bn" ? "ভর্তি যোগ্যতা যাচাই" : "Admission Checker",
+      onClick: () => setAdmissionOpen(true),
+    },
+    {
+      Icon: CalendarClock,
+      label: language === "bn" ? "একাডেমিক প্ল্যানার" : "Academic Planner",
+      onClick: () => setAcademicOpen(true),
     },
     {
       Icon: GraduationCap,
-      label: t.curriculum,
+      label: language === "bn" ? "CSE কারিকুলাম" : "CSE Curriculum",
       question:
         language === "bn"
-          ? "CSE কারিকুলামে কী কী কোর্স আছে এবং ক্রেডিটের প্রয়োজনীয়তা কী?"
-          : "Show me the CSE curriculum, including its courses and credit requirements.",
+          ? "CSE প্রোগ্রামের ক্রেডিট, সময়কাল এবং কারিকুলাম সম্পর্কে জানান।"
+          : "Tell me about the B.Sc. in CSE program duration, credit requirements, and curriculum.",
     },
     {
-      Icon: MessageCircle,
-      label: t.faculty,
-      question:
-        language === "bn"
-          ? "CSE বিভাগের শিক্ষক ও কর্মকর্তারা কারা?"
-          : "Who are the CSE faculty members and department officials?",
+      Icon: BookOpen,
+      label: language === "bn" ? "গ্র্যাজুয়েশন অগ্রগতি ও CGPA" : "Graduation Progress",
+      onClick: () => setAcademicOpen(true),
     },
     {
-      Icon: FileText,
-      label: t.notices,
-      question:
-        language === "bn"
-          ? "CSE বিভাগের নোটিশগুলো কী কী?"
-          : "What notices are available from the CSE department?",
+      Icon: Calculator,
+      label: language === "bn" ? "টিউশন ক্যালকুলেটর" : "Tuition Calculator",
+      onClick: () => setTuitionOpen(true),
+    },
+    {
+      Icon: BookOpenCheck,
+      label: language === "bn" ? "পরীক্ষা ও স্টুডেন্ট হাব" : "Exam Prep & Hub",
+      onClick: () => {
+        setHubTab("exam");
+        setHubOpen(true);
+      },
+    },
+    {
+      Icon: Bell,
+      label: language === "bn" ? "নোটিশ ও ক্যাম্পাস" : "University Notices",
+      onClick: () => {
+        setHubTab("notices");
+        setHubOpen(true);
+      },
+    },
+    {
+      Icon: FileSearch,
+      label: language === "bn" ? "নিজের নথি থেকে প্রশ্ন" : "Ask Your Document",
+      onClick: () => setAskDocOpen(true),
     },
   ];
 
+  const refreshConversations = useCallback(async () => {
+    if (!accessToken) return;
+    try {
+      const list = await getConversations(accessToken);
+      setConversations(list);
+    } catch {
+      // Ignore transient history fetch errors; chat still works.
+    }
+  }, [accessToken]);
+
   useEffect(() => {
-    if (!accessToken) router.replace("/login");
-  }, [accessToken, router]);
+    if (!accessToken) {
+      router.replace("/login");
+      return;
+    }
+    void refreshConversations();
+  }, [accessToken, refreshConversations, router]);
 
   useEffect(() => {
     const savedTheme = window.localStorage.getItem("eu-ai-theme");
@@ -240,6 +326,102 @@ export default function ChatInterface() {
     textareaRef.current?.focus();
   };
 
+  const openConversation = async (targetId: string) => {
+    if (!accessToken || loadingHistory) return;
+    setLoadingHistory(true);
+    setError("");
+    setMobileNavOpen(false);
+    try {
+      const detail = await getConversation(accessToken, targetId);
+      const loaded: Message[] = [];
+      for (const turn of detail.messages) {
+        loaded.push({
+          id: `${turn.id}-user`,
+          role: "user",
+          content: turn.message,
+        });
+        loaded.push({
+          id: `${turn.id}-assistant`,
+          logId: turn.id,
+          role: "assistant",
+          content: turn.answer,
+          sources: turn.sources,
+          grounded: turn.grounded,
+          feedback: turn.feedback,
+        });
+      }
+      setConversationId(detail.conversation_id);
+      setMessages(loaded);
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 401) {
+        clearSession();
+        router.replace("/login");
+        return;
+      }
+      setError(caught instanceof Error ? caught.message : t.connection);
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+
+  const removeConversation = async (
+    event: React.MouseEvent,
+    targetId: string,
+  ) => {
+    event.stopPropagation();
+    if (!accessToken) return;
+    try {
+      await deleteConversation(accessToken, targetId);
+      setConversations((current) =>
+        current.filter((item) => item.conversation_id !== targetId),
+      );
+      if (conversationId === targetId) {
+        startNewChat();
+      }
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : t.connection);
+    }
+  };
+
+  const handleFeedback = async (
+    messageId: string,
+    logId: string | null | undefined,
+    nextValue: "up" | "down",
+  ) => {
+    if (!accessToken || !logId) return;
+    const currentMessage = messages.find((m) => m.id === messageId);
+    const toggled: FeedbackValue =
+      currentMessage?.feedback === nextValue ? null : nextValue;
+    setMessages((current) =>
+      current.map((item) =>
+        item.id === messageId ? { ...item, feedback: toggled } : item,
+      ),
+    );
+    try {
+      await submitFeedback(accessToken, logId, toggled);
+    } catch {
+      setMessages((current) =>
+        current.map((item) =>
+          item.id === messageId
+            ? { ...item, feedback: currentMessage?.feedback ?? null }
+            : item,
+        ),
+      );
+    }
+  };
+
+  const copyAnswer = async (messageId: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(messageId);
+      window.setTimeout(() => {
+        setCopiedId((current) => (current === messageId ? null : current));
+      }, 1800);
+    } catch {
+      // Clipboard may be unavailable in insecure contexts.
+    }
+  };
+
   const ask = useCallback(
     async (rawQuestion: string) => {
       const question = rawQuestion.trim();
@@ -267,12 +449,16 @@ export default function ChatInterface() {
           ...current,
           {
             id: answerId,
+            logId: response.message_id ?? null,
             role: "assistant",
             content: response.answer,
             sources: response.sources,
             grounded: response.grounded,
+            feedback: null,
+            explanation: response.explanation ?? null,
           },
         ]);
+        void refreshConversations();
       } catch (requestError) {
         if (requestError instanceof ApiError && requestError.status === 401) {
           clearSession();
@@ -294,6 +480,7 @@ export default function ChatInterface() {
       conversationId,
       isLoading,
       language,
+      refreshConversations,
       router,
       t.connection,
     ],
@@ -316,8 +503,12 @@ export default function ChatInterface() {
   const sidebar = (
     <aside className="flex h-screen max-h-screen flex-col overflow-y-auto bg-[#102a23] px-5 py-6 text-white scrollbar-subtle">
       <div className="flex items-center gap-3 px-1">
-        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#d7f3e7] text-brand">
-          <GraduationCap size={23} aria-hidden="true" />
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1 shadow-sm">
+          <img
+            alt="Eastern University logo"
+            className="h-full w-full object-contain"
+            src="/eu-logo.jpg"
+          />
         </div>
         <div>
           <p className="text-sm font-semibold tracking-wide">EU-AI</p>
@@ -393,6 +584,9 @@ export default function ChatInterface() {
             onChange={(event) => setLanguage(event.target.value as Language)}
             value={language}
           >
+            <option className="text-slate-900" value="auto">
+              Auto (Match query)
+            </option>
             <option className="text-slate-900" value="en">
               English
             </option>
@@ -413,14 +607,18 @@ export default function ChatInterface() {
           {t.topics}
         </p>
         <nav aria-label={t.topics} className="space-y-1">
-          {exploreActions.map(({ Icon, label, question }) => (
+          {exploreActions.map(({ Icon, label, question, onClick }) => (
             <button
-              className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-emerald-50/85 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200 disabled:cursor-wait disabled:opacity-50"
-              disabled={isLoading}
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm text-emerald-50/85 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200 disabled:cursor-wait disabled:opacity-50"
+              disabled={Boolean(question) && isLoading}
               key={label}
               onClick={() => {
                 setMobileNavOpen(false);
-                void ask(question);
+                if (onClick) {
+                  onClick();
+                } else if (question) {
+                  void ask(question);
+                }
               }}
               type="button"
             >
@@ -435,7 +633,63 @@ export default function ChatInterface() {
         </nav>
       </div>
 
-      <div className="mt-auto rounded-2xl border border-white/10 bg-white/[0.06] p-4">
+      <div className="mt-7">
+        <p className="mb-2.5 flex items-center gap-2 px-1 text-xs font-semibold uppercase tracking-[0.13em] text-emerald-100/60">
+          <History size={13} aria-hidden="true" />
+          {t.recentChats}
+        </p>
+        {conversations.length === 0 ? (
+          <p className="px-2 text-xs text-emerald-100/45">{t.noRecentChats}</p>
+        ) : (
+          <div className="max-h-48 space-y-1 overflow-y-auto pr-1 scrollbar-subtle">
+            {conversations.map((item) => {
+              const active =
+                item.conversation_id === conversationId && messages.length > 0;
+              return (
+                <div
+                  key={item.conversation_id}
+                  className={`group flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs transition ${
+                    active
+                      ? "bg-white/15 text-white"
+                      : "text-emerald-50/75 hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  <button
+                    className="min-w-0 flex-1 truncate text-left"
+                    disabled={loadingHistory}
+                    onClick={() => void openConversation(item.conversation_id)}
+                    title={item.title}
+                    type="button"
+                  >
+                    {item.title}
+                  </button>
+                  <button
+                    aria-label={t.deleteChat}
+                    className="shrink-0 rounded-md p-1 text-emerald-100/45 opacity-0 transition hover:bg-white/10 hover:text-rose-200 group-hover:opacity-100 focus:opacity-100"
+                    onClick={(event) =>
+                      void removeConversation(event, item.conversation_id)
+                    }
+                    type="button"
+                  >
+                    <Trash2 size={13} aria-hidden="true" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="mt-auto pt-6">
+      <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4">
+        <button
+          className="mb-3 flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
+          onClick={() => router.push("/dashboard")}
+          type="button"
+        >
+          <GraduationCap size={15} aria-hidden="true" />
+          {language === "bn" ? "স্টুডেন্ট ড্যাশবোর্ড" : "Student dashboard"}
+        </button>
         {user?.role === "admin" && (
           <button
             className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-100 px-3 py-2.5 text-sm font-semibold text-emerald-950 transition hover:bg-white"
@@ -483,6 +737,7 @@ export default function ChatInterface() {
           </div>
         )}
       </div>
+      </div>
     </aside>
   );
 
@@ -517,8 +772,12 @@ export default function ChatInterface() {
             >
               <Menu size={19} />
             </button>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-brand lg:hidden">
-              <GraduationCap size={19} />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-0.5 lg:hidden">
+              <img
+                alt="Eastern University logo"
+                className="h-full w-full object-contain"
+                src="/eu-logo.jpg"
+              />
             </div>
             <div>
               <p className="text-sm font-semibold text-ink">{t.brand}</p>
@@ -605,8 +864,12 @@ export default function ChatInterface() {
                   key={message.id}
                 >
                   {message.role === "assistant" && (
-                    <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand text-white shadow-sm">
-                      <GraduationCap size={18} aria-hidden="true" />
+                    <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-0.5 shadow-sm">
+                      <img
+                        alt="EU-AI logo"
+                        className="h-full w-full object-contain"
+                        src="/eu-logo.jpg"
+                      />
                     </div>
                   )}
                   <div
@@ -627,16 +890,145 @@ export default function ChatInterface() {
                             {t.grounded}
                           </span>
                         )}
-                        {message.grounded === false && (
-                          <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                            {t.ungrounded}
-                          </span>
+                        {message.grounded === false &&
+                          (message.sources?.length ?? 0) > 0 && (
+                            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                              {t.ungrounded}
+                            </span>
+                          )}
+                      </div>
+                    )}
+                    {message.role === "assistant" ? (
+                      <MarkdownAnswer
+                        content={message.content}
+                        onSelectCitation={setSelectedCitation}
+                        sources={message.sources}
+                      />
+                    ) : (
+                      <p className="whitespace-pre-wrap text-sm leading-7 text-slate-700">
+                        {message.content}
+                      </p>
+                    )}
+                    {message.role === "assistant" && (
+                      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                        <button
+                          aria-label={t.copy}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-500 transition hover:border-slate-300 hover:text-ink"
+                          onClick={() =>
+                            void copyAnswer(message.id, message.content)
+                          }
+                          type="button"
+                        >
+                          {copiedId === message.id ? (
+                            <>
+                              <Check size={12} className="text-emerald-600" />
+                              <span>{t.copied}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy size={12} />
+                              <span>{t.copy}</span>
+                            </>
+                          )}
+                        </button>
+                        {message.logId && (
+                          <>
+                            <button
+                              aria-label={t.helpful}
+                              aria-pressed={message.feedback === "up"}
+                              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
+                                message.feedback === "up"
+                                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                                  : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-ink"
+                              }`}
+                              onClick={() =>
+                                void handleFeedback(
+                                  message.id,
+                                  message.logId,
+                                  "up",
+                                )
+                              }
+                              type="button"
+                            >
+                              <ThumbsUp size={12} />
+                            </button>
+                            <button
+                              aria-label={t.notHelpful}
+                              aria-pressed={message.feedback === "down"}
+                              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
+                                message.feedback === "down"
+                                  ? "border-rose-300 bg-rose-50 text-rose-800"
+                                  : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:text-ink"
+                              }`}
+                              onClick={() =>
+                                void handleFeedback(
+                                  message.id,
+                                  message.logId,
+                                  "down",
+                                )
+                              }
+                              type="button"
+                            >
+                              <ThumbsDown size={12} />
+                            </button>
+                          </>
+                        )}
+                        {message.explanation && (
+                          <button
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-500 transition hover:border-emerald-300 hover:text-brand"
+                            onClick={() =>
+                              setExpandedExplainId((curr) =>
+                                curr === message.id ? null : message.id,
+                              )
+                            }
+                            type="button"
+                          >
+                            <Sparkles size={11} />
+                            <span>
+                              {expandedExplainId === message.id
+                                ? "Hide reasoning"
+                                : "Why this answer?"}
+                            </span>
+                          </button>
                         )}
                       </div>
                     )}
-                    <p className="whitespace-pre-wrap text-sm leading-7 text-slate-700">
-                      {message.content}
-                    </p>
+                    {message.role === "assistant" &&
+                      message.explanation &&
+                      expandedExplainId === message.id && (
+                        <div className="mt-3 rounded-2xl border border-emerald-200/80 bg-emerald-50/40 p-3.5 text-xs text-slate-700">
+                          <div className="flex flex-wrap gap-2 text-[11px]">
+                            <span className="rounded-full bg-white px-2.5 py-0.5 font-medium">
+                              Intent: <strong>{message.explanation.query_intent}</strong>
+                            </span>
+                            <span className="rounded-full bg-white px-2.5 py-0.5 font-medium">
+                              Language: <strong>{message.explanation.detected_language}</strong>
+                            </span>
+                            <span className="rounded-full bg-white px-2.5 py-0.5 font-medium">
+                              Mode: <strong>{message.explanation.retrieval_mode}</strong>
+                            </span>
+                            <span className="rounded-full bg-white px-2.5 py-0.5 font-medium">
+                              Retrieved: <strong>{message.explanation.retrieved_chunks}</strong> · Cited: <strong>{message.explanation.cited_sources}</strong>
+                            </span>
+                          </div>
+                          <p className="mt-2 text-[11px] text-slate-600">
+                            {message.explanation.note}
+                          </p>
+                          {message.explanation.verified_claims.length > 0 && (
+                            <div className="mt-2.5 space-y-1.5 border-t border-emerald-100 pt-2">
+                              <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-900">
+                                Verified claim-to-quote grounding ({message.explanation.verified_claims_count}/{message.explanation.draft_claims})
+                              </p>
+                              {message.explanation.verified_claims.map((vc, idx) => (
+                                <div key={idx} className="rounded-lg bg-white p-2 text-[11px]">
+                                  <p className="font-medium text-ink">[{vc.citation_number}] {vc.text}</p>
+                                  <p className="mt-0.5 italic text-slate-500">“{vc.quote}”</p>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     {message.role === "assistant" &&
                       message.sources &&
                       message.sources.length > 0 && (
@@ -652,6 +1044,9 @@ export default function ChatInterface() {
                                 onClick={() => setSelectedCitation(citation)}
                                 type="button"
                               >
+                                <span className="shrink-0 font-mono text-[10px] text-muted">
+                                  [{citation.citation_number}]
+                                </span>
                                 <FileText
                                   className="shrink-0 text-brand"
                                   size={13}
@@ -672,8 +1067,12 @@ export default function ChatInterface() {
 
               {isLoading && (
                 <div className="flex gap-3 sm:gap-4" role="status">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
-                    <GraduationCap size={18} aria-hidden="true" />
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-0.5 shadow-sm">
+                    <img
+                      alt="EU-AI logo"
+                      className="h-full w-full object-contain"
+                      src="/eu-logo.jpg"
+                    />
                   </div>
                   <div className="flex items-center gap-2 pt-1 text-sm text-muted">
                     <LoaderCircle
@@ -755,6 +1154,24 @@ export default function ChatInterface() {
         citation={selectedCitation}
         language={language}
         onClose={() => setSelectedCitation(null)}
+      />
+      <TuitionModal open={tuitionOpen} onClose={() => setTuitionOpen(false)} />
+      <AcademicModal
+        accessToken={accessToken}
+        onClose={() => setAcademicOpen(false)}
+        open={academicOpen}
+      />
+      <AdmissionModal open={admissionOpen} onClose={() => setAdmissionOpen(false)} />
+      <AskDocumentModal
+        accessToken={accessToken}
+        onClose={() => setAskDocOpen(false)}
+        open={askDocOpen}
+      />
+      <StudentHubModal
+        accessToken={accessToken}
+        initialTab={hubTab}
+        onClose={() => setHubOpen(false)}
+        open={hubOpen}
       />
     </main>
   );

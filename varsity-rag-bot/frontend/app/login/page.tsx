@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { GraduationCap, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { getCurrentUser, login, register } from "@/lib/api";
 
@@ -55,9 +55,11 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
       <section className="w-full max-w-md rounded-[28px] border border-slate-200 bg-white p-7 shadow-panel sm:p-9">
         <div className="mb-7 flex items-center gap-3">
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-brand">
-            <GraduationCap size={25} aria-hidden="true" />
-          </span>
+          <img
+            alt="Eastern University logo"
+            className="h-12 w-12 rounded-2xl border border-slate-200 bg-white object-contain p-1 shadow-xs"
+            src="/eu-logo.jpg"
+          />
           <div>
             <p className="font-semibold text-ink">EU-AI</p>
             <p className="text-sm text-muted">Eastern University assistant</p>

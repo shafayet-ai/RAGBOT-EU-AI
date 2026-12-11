@@ -96,6 +96,16 @@ export default function CitationDrawer({
                 {copy.page} {citation.page}
               </span>
             )}
+            {citation.published_at && (
+              <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">
+                {citation.published_at}
+              </span>
+            )}
+            {citation.status && (
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium capitalize text-slate-600">
+                {citation.status}
+              </span>
+            )}
           </div>
 
           <div>

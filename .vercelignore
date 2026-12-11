@@ -1,0 +1,13 @@
+# Exclude backend data, local databases, env files, and build caches from Vercel frontend upload
+varsity-rag-bot/backend/
+varsity-rag-bot/root/
+varsity-rag-bot/data/
+varsity-rag-bot/eu_ai.db
+varsity-rag-bot/frontend/node_modules/
+varsity-rag-bot/frontend/.next/
+varsity-rag-bot/frontend/.env.local
+.env
+*.db
+__pycache__/
+.venv/
+venv/

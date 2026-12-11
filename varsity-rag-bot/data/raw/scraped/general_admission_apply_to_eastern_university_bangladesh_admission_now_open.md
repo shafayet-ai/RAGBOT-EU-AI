@@ -3,7 +3,7 @@ Document Title: "Apply to Eastern University Bangladesh – Admission Now Open"
 Source URL: "https://www.easternuni.edu.bd/admission"
 Document Type: "admission"
 Department: "General"
-Scraping Date/Timestamp: "2026-10-08T11:45:41.553277+00:00"
+Scraping Date/Timestamp: "2026-12-11T13:12:45.018127+00:00"
 Content Language: "English"
 ---
 
@@ -17,11 +17,11 @@ Class Start (Tentative Date) : 2027-01-09
 
 (Tentative Date) : Will be informed later
 
-## ADMISSION SCHEDULE FOR TRI Fall 2026
+## ADMISSION SCHEDULE FOR TRI Spring 2027
 
-Admission is now open for 2026 Fall semester. Please call to know the last date of Admission.
+Admission is now open for 2027 Spring semester. Please call to know the last date of Admission.
 
-Class Start (Tentative Date) : 2026-10-04
+Class Start (Tentative Date) : 2027-01-25
 
 (Tentative Date) : Will be informed later
 

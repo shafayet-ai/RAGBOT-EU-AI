@@ -21,7 +21,9 @@ class IngestionPipelineTests(unittest.TestCase):
             document_path = documents_directory / "admission.md"
             document_path.write_text(
                 '---\nDocument Type: "Admission"\nDepartment: "General"\n'
-                "---\n\n"
+                'Document Title: "Admission Guide"\n'
+                'Source URL: "https://example.edu/admission"\n'
+                "---\n\n# Admission Eligibility\n"
                 + "admission " * 220,
                 encoding="utf-8",
             )
@@ -94,6 +96,15 @@ class IngestionPipelineTests(unittest.TestCase):
                     all(
                         document.metadata["document_type"] == "admission"
                         and document.metadata["department"] == "general"
+                        and document.metadata["document_title"] == "Admission Guide"
+                        and document.metadata["source_url"]
+                        == "https://example.edu/admission"
+                        and (
+                            document.page_content.startswith("---")
+                            or document.metadata.get("section")
+                            == "Admission Eligibility"
+                        )
+                        and document.metadata["chunk_id"] in first_ids
                         for document in store.values()
                     )
                 )

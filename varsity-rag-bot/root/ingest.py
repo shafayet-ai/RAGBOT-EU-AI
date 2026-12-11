@@ -2,6 +2,7 @@ import hashlib
 import logging
 from importlib import import_module
 from pathlib import Path
+import re
 
 import yaml
 from langchain_core.documents import Document
@@ -42,6 +43,7 @@ logger = logging.getLogger(__name__)
 SCRAPED_DOCUMENTS_DIR = PROJECT_DIR.parent / "data" / "raw" / "scraped"
 UPLOADED_DOCUMENTS_DIR = PROJECT_DIR.parent / "data" / "raw" / "uploaded"
 SUPPORTED_DOCUMENT_EXTENSIONS = {".pdf", ".md", ".txt"}
+_MARKDOWN_HEADING = re.compile(r"(?m)^(#{1,6})\s+(.+?)\s*$")
 
 
 def has_supported_documents(directory: Path) -> bool:
@@ -74,6 +76,48 @@ def _add_scraped_metadata(document: Document) -> None:
         value = metadata.get(source_key)
         if isinstance(value, str) and value.strip():
             document.metadata[target_key] = value.strip().casefold()
+
+    for source_key, target_key in (
+        ("Document Title", "document_title"),
+        ("Source URL", "source_url"),
+        ("Scraping Date/Timestamp", "scraped_at"),
+        ("Published Date", "published_date"),
+        ("Effective Date", "effective_date"),
+        ("Expiration Date", "expiration_date"),
+        ("Version", "version"),
+        ("Status", "status"),
+    ):
+        value = metadata.get(source_key)
+        if isinstance(value, str) and value.strip():
+            document.metadata[target_key] = value.strip()
+
+
+def _markdown_section_at_offset(
+    content: str, offset: int, end_offset: int
+) -> str | None:
+    heading_stack: list[tuple[int, str]] = []
+    headings = list(_MARKDOWN_HEADING.finditer(content))
+    headings_in_chunk = [
+        match for match in headings if offset <= match.start() < end_offset
+    ]
+    if headings_in_chunk:
+        selected_heading = headings_in_chunk[0]
+    else:
+        headings_before_chunk = [match for match in headings if match.start() < offset]
+        if not headings_before_chunk:
+            return None
+        selected_heading = headings_before_chunk[-1]
+
+    for match in headings:
+        if match.start() > selected_heading.start():
+            break
+        level = len(match.group(1))
+        while heading_stack and heading_stack[-1][0] >= level:
+            heading_stack.pop()
+        heading_stack.append((level, match.group(2).strip().rstrip(" :,;")))
+    if not heading_stack:
+        return None
+    return " > ".join(title for _, title in heading_stack)
 
 
 load_dotenv(PROJECT_DIR / ".env")
@@ -115,12 +159,33 @@ def process_documents():
     for document in raw_documents:
         _add_scraped_metadata(document)
 
+    markdown_content_by_source = {
+        str(Path(str(document.metadata["source"])).resolve()): document.page_content
+        for document in raw_documents
+        if Path(str(document.metadata.get("source", ""))).suffix.lower() == ".md"
+    }
+
     logger.info("Splitting documents into searchable chunks")
     text_splitter = RecursiveCharacterTextSplitter(
         chunk_size=800,
-        chunk_overlap=100
+        chunk_overlap=100,
+        add_start_index=True,
     )
     chunks = text_splitter.split_documents(raw_documents)
+    for chunk in chunks:
+        source = Path(str(chunk.metadata.get("source", "")))
+        start_index = chunk.metadata.get("start_index")
+        if source.suffix.lower() == ".md" and isinstance(start_index, int):
+            source_content = markdown_content_by_source.get(
+                str(source.resolve()), chunk.page_content
+            )
+            section = _markdown_section_at_offset(
+                source_content,
+                start_index,
+                start_index + len(chunk.page_content),
+            )
+            if section:
+                chunk.metadata["section"] = section
     logger.info("Updating the Chroma vector index")
     embeddings = load_embeddings()
     vectorstore = Chroma(
@@ -135,12 +200,13 @@ def process_documents():
         chunks_by_source.setdefault(source, []).append(chunk)
 
     for source, source_chunks in chunks_by_source.items():
-        chunk_ids = [
-            hashlib.sha256(
+        chunk_ids = []
+        for index, chunk in enumerate(source_chunks):
+            chunk_id = hashlib.sha256(
                 f"{source}\0{index}\0{chunk.page_content}".encode("utf-8")
             ).hexdigest()
-            for index, chunk in enumerate(source_chunks)
-        ]
+            chunk.metadata["chunk_id"] = chunk_id
+            chunk_ids.append(chunk_id)
         existing = vectorstore.get(where={"source": source}, include=[])
         existing_ids = set(existing["ids"])
         desired_ids = set(chunk_ids)

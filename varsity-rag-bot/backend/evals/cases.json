@@ -1,0 +1,456 @@
+{
+  "dataset_version": 1,
+  "description": "Human-authored retrieval and answerability checks grounded in the checked-in university source documents.",
+  "cases": [
+    {
+      "case_id": "ug-schooling",
+      "category": "admission-eligibility",
+      "answerable": true,
+      "gold_source": "general_admission_apply_to_eastern_university_bangladesh_admission_now_open.md",
+      "gold_section": "Admission Eligibility > For Undergraduate Admission Requirements",
+      "gold_page": null,
+      "expected_fact": "Undergraduate applicants need 12 years of pre-university schooling or an accepted equivalent.",
+      "gold_quote": "Completed higher secondary education (12 years of schooling pre-university education) under a system different from SSC/ O-Levels/ Equivalent or HSC/ A-Levels/ 12 class passes will be considered equivalent and may apply for admission.",
+      "queries": {
+        "en": "How many years of schooling are needed for undergraduate admission?",
+        "bn": "স্নাতকে ভর্তির জন্য কত বছরের পড়াশোনা প্রয়োজন?",
+        "banglish": "Undergraduate e admission er jonno koy bochor porashona lagbe?"
+      }
+    },
+    {
+      "case_id": "ug-gpa-minimum",
+      "category": "admission-eligibility",
+      "answerable": true,
+      "gold_source": "general_admission_apply_to_eastern_university_bangladesh_admission_now_open.md",
+      "gold_section": "Admission Eligibility > For Undergraduate Admission Requirements",
+      "gold_page": null,
+      "expected_fact": "The usual minimum is GPA 2.50 in both SSC/equivalent and HSC/equivalent.",
+      "gold_quote": "A minimum GPA of 2.50 each in SSC/ Equivalent and HSC/ equivalent examination.",
+      "queries": {
+        "en": "What is the minimum SSC and HSC GPA for undergraduate admission?",
+        "bn": "স্নাতকে ভর্তির জন্য এসএসসি ও এইচএসসিতে ন্যূনতম জিপিএ কত?",
+        "banglish": "Undergraduate admission er jonno SSC ar HSC te minimum GPA koto?"
+      }
+    },
+    {
+      "case_id": "ug-combined-gpa-exception",
+      "category": "admission-eligibility",
+      "answerable": true,
+      "gold_source": "general_admission_apply_to_eastern_university_bangladesh_admission_now_open.md",
+      "gold_section": "Admission Eligibility > For Undergraduate Admission Requirements",
+      "gold_page": null,
+      "expected_fact": "An applicant with GPA 2.00 in either examination needs a combined GPA of at least 6.00.",
+      "gold_quote": "Candidates with GPA 2.00 in any examination must have a minimum GPA 6.00 combined.",
+      "queries": {
+        "en": "If I have GPA 2.00 in one exam, what combined GPA is required?",
+        "bn": "একটি পরীক্ষায় জিপিএ ২.০০ থাকলে মোট জিপিএ কত লাগবে?",
+        "banglish": "Ekta exam e GPA 2.00 thakle combined GPA koto lagbe?"
+      }
+    },
+    {
+      "case_id": "cse-subject-requirement",
+      "category": "admission-eligibility",
+      "answerable": true,
+      "gold_source": "general_admission_apply_to_eastern_university_bangladesh_admission_now_open.md",
+      "gold_section": "Admission Eligibility > For Undergraduate Admission Requirements",
+      "gold_page": null,
+      "expected_fact": "CSE applicants must have studied Physics and Mathematics at HSC/A-Level or equivalent.",
+      "gold_quote": "**For B.Sc. in EEE/CSE/Civil programs,** students must have Physics and Mathematics in HSC/A-Levels or equivalent level with fulfilling the above criteria.",
+      "queries": {
+        "en": "Which HSC subjects are required for CSE admission?",
+        "bn": "CSE-তে ভর্তির জন্য এইচএসসিতে কোন বিষয়গুলো থাকতে হবে?",
+        "banglish": "CSE te admission er jonno HSC te kon subject thakte hobe?"
+      }
+    },
+    {
+      "case_id": "english-medium-subject-count",
+      "category": "admission-eligibility",
+      "answerable": true,
+      "gold_source": "general_admission_apply_to_eastern_university_bangladesh_admission_now_open.md",
+      "gold_section": "Admission Eligibility > For Undergraduate Admission Requirements",
+      "gold_page": null,
+      "expected_fact": "English-medium applicants need at least five O-Level subjects and two A-Level subjects.",
+      "gold_quote": "Students must have a minimum 05 (five) subjects in ‘0’ Level and 02 (two) subjects in ‘A’ Level.",
+      "queries": {
+        "en": "How many O-Level and A-Level subjects are required?",
+        "bn": "ও লেভেল ও এ লেভেলে ন্যূনতম কয়টি বিষয় লাগবে?",
+        "banglish": "O Level ar A Level e minimum koyta subject lagbe?"
+      }
+    },
+    {
+      "case_id": "diploma-requirement",
+      "category": "admission-eligibility",
+      "answerable": true,
+      "gold_source": "general_admission_apply_to_eastern_university_bangladesh_admission_now_open.md",
+      "gold_section": "Admission Eligibility > For Undergraduate Admission Requirements",
+      "gold_page": null,
+      "expected_fact": "Diploma applicants need SSC GPA 2.50 and a 4-year relevant diploma with CGPA 2.50.",
+      "gold_quote": "**For Diploma Holder:** Students must have a minimum GPA of 2.50 each in SSC/ Equivalent and CGPA 2.50 in Diploma (04 years) from relevant subjects.",
+      "queries": {
+        "en": "What GPA does a diploma holder need for admission?",
+        "bn": "ডিপ্লোমা সম্পন্ন শিক্ষার্থীর ভর্তির জন্য কী জিপিএ লাগবে?",
+        "banglish": "Diploma holder der admission er jonno ki GPA lagbe?"
+      }
+    },
+    {
+      "case_id": "semester-count-general",
+      "category": "academic-calendar",
+      "answerable": true,
+      "gold_source": "general_admission_apply_to_eastern_university_bangladesh_admission_now_open.md",
+      "gold_section": "Intake/ Semester",
+      "gold_page": null,
+      "expected_fact": "Eastern University has three semesters per year except Pharmacy and Law.",
+      "gold_quote": "There are three semesters at Eastern University **except Pharmacy and Law**.Each semester duration is four (04) months.",
+      "queries": {
+        "en": "How many semesters are there each year, excluding Pharmacy and Law?",
+        "bn": "ফার্মেসি ও আইন বাদে বছরে কয়টি সেমিস্টার আছে?",
+        "banglish": "Pharmacy ar Law chara bochore koyta semester ache?"
+      }
+    },
+    {
+      "case_id": "semester-duration-general",
+      "category": "academic-calendar",
+      "answerable": true,
+      "gold_source": "general_admission_apply_to_eastern_university_bangladesh_admission_now_open.md",
+      "gold_section": "Intake/ Semester",
+      "gold_page": null,
+      "expected_fact": "A regular semester lasts four months, except Pharmacy and Law which use six-month intakes.",
+      "gold_quote": "Each semester duration is four (04) months.",
+      "queries": {
+        "en": "How long is a regular semester?",
+        "bn": "সাধারণ সেমিস্টারের মেয়াদ কত মাস?",
+        "banglish": "Regular semester koto mash hoy?"
+      }
+    },
+    {
+      "case_id": "spring-months-general",
+      "category": "academic-calendar",
+      "answerable": true,
+      "gold_source": "general_admission_apply_to_eastern_university_bangladesh_admission_now_open.md",
+      "gold_section": "Intake/ Semester",
+      "gold_page": null,
+      "expected_fact": "The regular Spring semester runs from January through April.",
+      "gold_quote": "Spring (January – April)",
+      "queries": {
+        "en": "Which months are in the regular Spring semester?",
+        "bn": "সাধারণ স্প্রিং সেমিস্টার কোন মাসগুলোতে?",
+        "banglish": "Regular Spring semester kon mash theke kon mash?"
+      }
+    },
+    {
+      "case_id": "summer-months-general",
+      "category": "academic-calendar",
+      "answerable": true,
+      "gold_source": "general_admission_apply_to_eastern_university_bangladesh_admission_now_open.md",
+      "gold_section": "Intake/ Semester",
+      "gold_page": null,
+      "expected_fact": "The regular Summer semester runs from May through August.",
+      "gold_quote": "Summer (May – August)",
+      "queries": {
+        "en": "When does the regular Summer semester run?",
+        "bn": "সাধারণ সামার সেমিস্টার কখন হয়?",
+        "banglish": "Regular Summer semester kokhon hoy?"
+      }
+    },
+    {
+      "case_id": "fall-months-general",
+      "category": "academic-calendar",
+      "answerable": true,
+      "gold_source": "general_admission_apply_to_eastern_university_bangladesh_admission_now_open.md",
+      "gold_section": "Intake/ Semester",
+      "gold_page": null,
+      "expected_fact": "The regular Fall semester runs from September through December.",
+      "gold_quote": "Fall (September – December)",
+      "queries": {
+        "en": "Which months are in the regular Fall semester?",
+        "bn": "সাধারণ ফল সেমিস্টার কোন মাসগুলোতে?",
+        "banglish": "Regular Fall semester kon mash gulo te hoy?"
+      }
+    },
+    {
+      "case_id": "pharmacy-law-intakes",
+      "category": "academic-calendar",
+      "answerable": true,
+      "gold_source": "general_admission_apply_to_eastern_university_bangladesh_admission_now_open.md",
+      "gold_section": "Intake/ Semester",
+      "gold_page": null,
+      "expected_fact": "Pharmacy and Law have two intakes per year, each six months long.",
+      "gold_quote": "There are two (02) intakes/ Semester at Eastern University **for Pharmacy and Law**. Each semester duration is six (06) months.",
+      "queries": {
+        "en": "How many intakes do Pharmacy and Law have, and how long is each?",
+        "bn": "ফার্মেসি ও আইন বিভাগে বছরে কয়টি ইন্টেক এবং প্রতিটির মেয়াদ কত?",
+        "banglish": "Pharmacy ar Law e bochore koyta intake, ar protita koto mash?"
+      }
+    },
+    {
+      "case_id": "undergraduate-program-cse",
+      "category": "programs",
+      "answerable": true,
+      "gold_source": "general_admission_apply_to_eastern_university_bangladesh_admission_now_open.md",
+      "gold_section": "Programs > Undergraduate Programs",
+      "gold_page": null,
+      "expected_fact": "B.Sc. in CSE is listed as an undergraduate program.",
+      "gold_quote": "[B.Sc. in CSE](</department-of-cse/bsc-in-cse>)",
+      "queries": {
+        "en": "Does the university offer an undergraduate CSE program?",
+        "bn": "বিশ্ববিদ্যালয়ে কি স্নাতক পর্যায়ে CSE প্রোগ্রাম আছে?",
+        "banglish": "University te undergraduate CSE program ache?"
+      }
+    },
+    {
+      "case_id": "pharmacy-math-bridge",
+      "category": "admission-eligibility",
+      "answerable": true,
+      "gold_source": "general_admission_apply_to_eastern_university_bangladesh_admission_now_open.md",
+      "gold_section": "Admission Eligibility > For Undergraduate Admission Requirements > For Bachelor of Pharmacy programs",
+      "gold_page": null,
+      "expected_fact": "A Pharmacy applicant without Mathematics in HSC/A-Level may be admitted but must complete an additional 3-credit Mathematics course.",
+      "gold_quote": "Students who fail in Mathematics/ without Mathematics in HSC/ A level or equivalent examination can get admission. However, they are required to complete an additional mathematics course for 3 credits consistent with the B pharm curriculum.",
+      "queries": {
+        "en": "Can I apply to Pharmacy without HSC Mathematics, and what would I need to do?",
+        "bn": "এইচএসসিতে গণিত না থাকলে ফার্মেসিতে ভর্তি হওয়া যাবে? হলে কী করতে হবে?",
+        "banglish": "HSC te Math na thakle Pharmacy te admission hobe? Hole ki korte hobe?"
+      }
+    },
+    {
+      "case_id": "graduate-minimum-gpa",
+      "category": "graduate-admission",
+      "answerable": true,
+      "gold_source": "general_admission_apply_to_eastern_university_bangladesh_admission_now_open.md",
+      "gold_section": "Admission Eligibility > Graduate Admission Requirements",
+      "gold_page": null,
+      "expected_fact": "Master applicants need at least GPA 2.00 or equivalent at the Bachelor level, subject to the stated UGC criteria.",
+      "gold_quote": "The candidates applying for Master programs must have minimum GPA 2.00 or equivalent results at the Bachelor level and must fulfill the admission requirement for Bachelor program as per UGC’s set criteria.",
+      "queries": {
+        "en": "What is the minimum Bachelor-level GPA for a Master's application?",
+        "bn": "মাস্টার্সে আবেদনের জন্য ব্যাচেলর পর্যায়ে ন্যূনতম জিপিএ কত?",
+        "banglish": "Masters e apply korte Bachelor level e minimum GPA koto?"
+      }
+    },
+    {
+      "case_id": "emba-experience",
+      "category": "graduate-admission",
+      "answerable": true,
+      "gold_source": "general_admission_apply_to_eastern_university_bangladesh_admission_now_open.md",
+      "gold_section": "Admission Eligibility > Graduate Admission Requirements",
+      "gold_page": null,
+      "expected_fact": "EMBA requires at least two years of job experience with a Bachelor's degree or a 4-year Bachelor's (Honors) degree.",
+      "gold_quote": "At least 2 years of job experience with Bachelor degree or 4-year Bachelor (Honors) degree required for EMBA.",
+      "queries": {
+        "en": "What work experience or degree is required for EMBA?",
+        "bn": "EMBA-তে ভর্তির জন্য কী অভিজ্ঞতা বা ডিগ্রি লাগবে?",
+        "banglish": "EMBA te admission er jonno ki experience ba degree lagbe?"
+      }
+    },
+    {
+      "case_id": "direct-admission-test",
+      "category": "admission-process",
+      "answerable": true,
+      "gold_source": "general_admission_apply_to_eastern_university_bangladesh_admission_now_open.md",
+      "gold_section": "Admission Procedure > Direct Admission",
+      "gold_page": null,
+      "expected_fact": "Direct admission based on academic results is possible without an admission test, except for the LLB program; applicants may also take an admission test.",
+      "gold_quote": "A candidate may take admission directly (without an admission test except LLB program) or through an admission test and it would be physically/ offline or Online.",
+      "queries": {
+        "en": "Can applicants take direct admission without an admission test?",
+        "bn": "ভর্তি পরীক্ষা ছাড়া সরাসরি ভর্তি হওয়া যায় কি?",
+        "banglish": "Admission test chara direct admission neya jay?"
+      }
+    },
+    {
+      "case_id": "application-form-fee",
+      "category": "admission-process",
+      "answerable": true,
+      "gold_source": "general_admission_apply_to_eastern_university_bangladesh_admission_now_open.md",
+      "gold_section": "Admission Procedure > Direct Admission",
+      "gold_page": null,
+      "expected_fact": "The physical/offline direct-admission application form costs BDT 500.",
+      "gold_quote": "Collect Application Form from the Admission Office by paying BDT 500/-",
+      "queries": {
+        "en": "How much does the offline admission application form cost?",
+        "bn": "অফলাইনে ভর্তি আবেদন ফরমের দাম কত?",
+        "banglish": "Offline admission form er dam koto?"
+      }
+    },
+    {
+      "case_id": "tentative-spring-start",
+      "category": "admission-schedule",
+      "answerable": true,
+      "gold_source": "general_admission_apply_to_eastern_university_bangladesh_admission_now_open.md",
+      "gold_section": "ADMISSION SCHEDULE FOR BI Spring 2027",
+      "gold_page": null,
+      "expected_fact": "The tentative class start date for BI Spring 2027 is 2027-01-09.",
+      "gold_quote": "Class Start (Tentative Date) : 2027-01-09",
+      "queries": {
+        "en": "What is the tentative class start date for BI Spring 2027?",
+        "bn": "BI Spring ২০২৭ সেমিস্টারে ক্লাস শুরুর সম্ভাব্য তারিখ কী?",
+        "banglish": "BI Spring 2027 e class shurur tentative date kobe?"
+      }
+    },
+    {
+      "case_id": "cse-tuition-cost-spring-2027",
+      "category": "tuition-fees",
+      "answerable": true,
+      "gold_source": "general_tuition_fees_native_students.md",
+      "gold_section": "Tuition and Fees for Native Students — Spring 2027 > Undergraduate Programs Tuition Fees > B.Sc. in CSE",
+      "gold_page": null,
+      "expected_fact": "The Spring 2027 total cost for the B.Sc. in CSE is BDT 606,650, including tuition, registration, admission, and security money.",
+      "gold_quote": "Total Cost (Tuition Fee + Registration Fee + Admission Fee + Security Money): BDT 606,650",
+      "queries": {
+        "en": "What is the total cost (tuition, registration, admission, and security) for the B.Sc. in CSE in Spring 2027?",
+        "bn": "Spring 2027 সেমিস্টারে B.Sc. in CSE-এর মোট খরচ (টিউশন, রেজিস্ট্রেশন, ভর্তি ও নিরাপত্তা জামানতসহ) কত?",
+        "banglish": "Spring 2027 e BSc in CSE er total cost tuition registration admission security shoho koto?"
+      }
+    },
+    {
+      "case_id": "unanswerable-scholarship",
+      "category": "unanswerable",
+      "answerable": false,
+      "gold_source": null,
+      "gold_section": null,
+      "gold_page": null,
+      "expected_fact": null,
+      "gold_quote": null,
+      "queries": {
+        "en": "What scholarships are available for new students?",
+        "bn": "নতুন শিক্ষার্থীদের জন্য কী কী বৃত্তি আছে?",
+        "banglish": "Notun student der jonno ki ki scholarship ache?"
+      }
+    },
+    {
+      "case_id": "unanswerable-cse-curriculum",
+      "category": "unanswerable",
+      "answerable": false,
+      "gold_source": null,
+      "gold_section": null,
+      "gold_page": null,
+      "expected_fact": null,
+      "gold_quote": null,
+      "queries": {
+        "en": "Which courses are taught in the first CSE semester?",
+        "bn": "CSE-এর প্রথম সেমিস্টারে কোন কোন কোর্স পড়ানো হয়?",
+        "banglish": "CSE first semester e kon kon course porano hoy?"
+      }
+    },
+    {
+      "case_id": "unanswerable-cse-notices",
+      "category": "unanswerable",
+      "answerable": false,
+      "gold_source": null,
+      "gold_section": null,
+      "gold_page": null,
+      "expected_fact": null,
+      "gold_quote": null,
+      "queries": {
+        "en": "What are the latest CSE department notices?",
+        "bn": "CSE বিভাগের সর্বশেষ নোটিশগুলো কী?",
+        "banglish": "CSE department er latest notice ki ki?"
+      }
+    },
+    {
+      "case_id": "unanswerable-deadline",
+      "category": "unanswerable",
+      "answerable": false,
+      "gold_source": null,
+      "gold_section": null,
+      "gold_page": null,
+      "expected_fact": null,
+      "gold_quote": null,
+      "queries": {
+        "en": "What is the exact last date to apply for admission?",
+        "bn": "ভর্তির আবেদনের সঠিক শেষ তারিখ কী?",
+        "banglish": "Admission apply korar exact last date kobe?"
+      }
+    },
+    {
+      "case_id": "student-hostel-availability",
+      "category": "campus-services",
+      "answerable": true,
+      "gold_source": "general_campus_hostels.md",
+      "gold_section": "Hostels",
+      "gold_page": null,
+      "expected_fact": "Eastern University has a female hostel near campus and similar accommodation is available for male students.",
+      "gold_quote": "The University has arrangement of a female hostel located nearby the campus. Similar hostel accommodation is available for male students also.",
+      "queries": {
+        "en": "Does the university provide student accommodation?",
+        "bn": "বিশ্ববিদ্যালয়ে শিক্ষার্থীদের আবাসনের ব্যবস্থা আছে কি?",
+        "banglish": "University te student der thakar accommodation ache?"
+      }
+    },
+    {
+      "case_id": "campus-transport-availability",
+      "category": "campus-services",
+      "answerable": true,
+      "gold_source": "general_campus_transport_services.md",
+      "gold_section": "Transport Services",
+      "gold_page": null,
+      "expected_fact": "Eastern University transport is available to both staff and students.",
+      "gold_quote": "Transport facility is available for both staff and students of Eastern University.",
+      "queries": {
+        "en": "Is there a campus transport service, and who can use it?",
+        "bn": "ক্যাম্পাসে যাতায়াতের ব্যবস্থা আছে কি, এবং কারা ব্যবহার করতে পারেন?",
+        "banglish": "Campus transport ache? Eta kara use korte parbe?"
+      }
+    },
+    {
+      "case_id": "unanswerable-credit-prerequisites",
+      "category": "unanswerable",
+      "answerable": false,
+      "gold_source": null,
+      "gold_section": null,
+      "gold_page": null,
+      "expected_fact": null,
+      "gold_quote": null,
+      "queries": {
+        "en": "What are the prerequisite rules for CSE courses?",
+        "bn": "CSE কোর্সগুলোর পূর্বশর্তের নিয়ম কী?",
+        "banglish": "CSE course gular prerequisite rule ki?"
+      }
+    },
+    {
+      "case_id": "unanswerable-library-hours",
+      "category": "unanswerable",
+      "answerable": false,
+      "gold_source": null,
+      "gold_section": null,
+      "gold_page": null,
+      "expected_fact": null,
+      "gold_quote": null,
+      "queries": {
+        "en": "What are the university library opening hours?",
+        "bn": "বিশ্ববিদ্যালয়ের লাইব্রেরি কখন খোলা থাকে?",
+        "banglish": "University library kokhon khola thake?"
+      }
+    },
+    {
+      "case_id": "unanswerable-exam-routine",
+      "category": "unanswerable",
+      "answerable": false,
+      "gold_source": null,
+      "gold_section": null,
+      "gold_page": null,
+      "expected_fact": null,
+      "gold_quote": null,
+      "queries": {
+        "en": "Where can I find the current examination timetable?",
+        "bn": "বর্তমান পরীক্ষার সময়সূচি কোথায় পাব?",
+        "banglish": "Current exam routine kothay pabo?"
+      }
+    },
+    {
+      "case_id": "unanswerable-credit-transfer",
+      "category": "unanswerable",
+      "answerable": false,
+      "gold_source": null,
+      "gold_section": null,
+      "gold_page": null,
+      "expected_fact": null,
+      "gold_quote": null,
+      "queries": {
+        "en": "Can I transfer credits from another university?",
+        "bn": "অন্য বিশ্ববিদ্যালয় থেকে ক্রেডিট ট্রান্সফার করা যাবে কি?",
+        "banglish": "Onno university theke credit transfer kora jabe?"
+      }
+    }
+  ]
+}

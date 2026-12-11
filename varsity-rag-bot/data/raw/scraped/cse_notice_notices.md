@@ -3,7 +3,7 @@ Document Title: "Notices"
 Source URL: "https://www.easternuni.edu.bd/department-of-cse/notices"
 Document Type: "notice"
 Department: "CSE"
-Scraping Date/Timestamp: "2026-10-08T11:45:45.584549+00:00"
+Scraping Date/Timestamp: "2026-12-11T13:13:55.116042+00:00"
 Content Language: "English"
 ---
 
